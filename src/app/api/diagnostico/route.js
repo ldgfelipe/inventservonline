@@ -1,4 +1,4 @@
-import { error, sesion, tokenDe } from '@/lib/auth';
+import { error, sesion, tokenDe, NoAutorizado } from '@/lib/auth';
 import { conJwt, admin } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
@@ -8,6 +8,18 @@ export const runtime = 'nodejs';
    de datos. Sirve para distinguir "el token no llega" de "falta la policy". */
 
 async function ejecutar(request) {
+  // Solo super_admin: antes cualquier usuario autenticado veia
+  // informacion interna (perfil real y conteo de empresas).
+  // sesion() lanza NoAutorizado; esta ruta no usa manejar(), asi que
+  // se captura aqui para devolver 401 en vez de un 500.
+  let perfil;
+  try {
+    ({ perfil } = await sesion(request));
+  } catch (err) {
+    return error(err.message || 'Sesion no iniciada', err instanceof NoAutorizado ? 401 : 500);
+  }
+  if (!perfil.super_admin) return error('Solo para administradores del sistema', 403);
+
   const token = tokenDe(request);
   if (!token) return error('Sin sesion: abre /diagnostico habiendo entrado antes', 401);
 

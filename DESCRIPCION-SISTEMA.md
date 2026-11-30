@@ -400,8 +400,8 @@ Listado de migraciones en orden:
 
 ## 16. Credenciales y acceso
 
-- **Super-admin:** `ldgframe@gmail.com` / `Sofia22077#` (creado por SQL). URL: `/admin`.
-- **Demo:** `demo@abarrotes.com` / `demo123456` (admin de empresa, no super-admin).
+- **Super-admin:** cuenta creada por SQL. URL: `/admin`. (La contrasena anterior estaba publicada en este documento: cambiala en Supabase Auth lo antes posible y no la guardes en el repo.)
+- **Demo:** `demo@abarrotes.com` — DESACTIVADA el 2026-11-28 (ver sql/043_desactivar_demo.sql).
 - **URL de producción:** https://inventser.online
 - **Webhooks:** `/api/webhooks/stripe`, `/api/webhooks/mercadopago`, `/api/webhooks/paypal`.
 - **Sin `.env` local**; las claves se configuran en `/admin` o en Vercel.

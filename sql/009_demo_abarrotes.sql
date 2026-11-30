@@ -1,6 +1,9 @@
 -- ============================================================
 --  Demo: Tienda de Abarrotes La Esquina
---  Cuenta demo: demo@abarrotes.com / demo123456
+--  DESACTIVADA 2026-11-28: la cuenta demo ya no tiene login publico.
+--  Si se ejecuta este seed, el usuario demo se crea con una contrasena
+--  aleatoria desconocida (no se puede entrar con ella) y /api/auth/login
+--  rechaza demo@abarrotes.com. Ver sql/043_desactivar_demo.sql.
 --  Empresa: Abarrotes La Esquina (plan trial, giro Supermercado y abastos)
 --  Idempotente: no crea duplicados si ya existe
 -- ============================================================
@@ -28,7 +31,7 @@ begin
       '00000000-0000-0000-0000-000000000000',
       v_usuario_id, 'authenticated', 'authenticated',
       'demo@abarrotes.com',
-      extensions.crypt('demo123456', extensions.gen_salt('bf')),
+      extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}', '{}',
       '', '', '', ''

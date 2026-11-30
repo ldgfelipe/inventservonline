@@ -86,12 +86,12 @@ Para que cualquiera pueda probar el sistema sin registrarse, ejecuta `sql/009_de
 | Campo | Valor |
 |-------|-------|
 | Email | `demo@abarrotes.com` |
-| Contraseña | `demo123456` |
+| Contraseña | Desactivada (ver sql/043_desactivar_demo.sql) |
 | Empresa | Abarrotes La Esquina (plan trial) |
 | Giro | Supermercado y abastos |
 | Rol | admin de la empresa (no super_admin) |
 
-La landing (`/`) muestra un botón **"Probar el sistema"** que autentica con esas credenciales y redirige al panel. Cambia la contraseña en producción.
+La cuenta demo se desactivo el 2026-11-28: su contrasena estaba publicada en el repo. La landing ahora lleva al registro gratis de 14 dias.
 
 ### 3. Vercel
 

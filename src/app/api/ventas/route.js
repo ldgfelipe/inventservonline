@@ -35,6 +35,45 @@ async function crear(request) {
   const items = Array.isArray(cuerpo.items) ? cuerpo.items : [];
   if (!items.length) return error('La venta debe tener al menos un producto');
 
+  // Validacion en servidor (antes el POS fijaba precios, descuentos e
+  // impuestos y el servidor los sumaba tal cual): un cliente modificado
+  // podia vender a $0 o con descuentos mayores al subtotal.
+  let subtotalEstimado = 0;
+  for (const it of items) {
+    const cantidad = Number(it.cantidad);
+    const precio = Number(it.precio_unitario);
+    const desc = Number(it.descuento) || 0;
+    if (!Number.isFinite(cantidad) || cantidad <= 0) return error('Cantidad invalida en un producto');
+    // Precio 0 se permite (productos sin precio de venta en el POS
+    // lo mandan como 0); lo que se bloquea es precio negativo.
+    if (!Number.isFinite(precio) || precio < 0) return error('El precio no puede ser negativo');
+    if (!Number.isFinite(desc) || desc < 0 || desc > precio * cantidad) {
+      return error('Descuento invalido en un producto');
+    }
+    subtotalEstimado += precio * cantidad - desc;
+  }
+  const descuentoGlobal = Number(cuerpo.descuento) || 0;
+  const impuesto = Number(cuerpo.impuesto) || 0;
+  if (descuentoGlobal < 0 || descuentoGlobal > subtotalEstimado) {
+    return error('El descuento total no puede superar el subtotal');
+  }
+  if (impuesto < 0) return error('El impuesto no puede ser negativo');
+  if (subtotalEstimado - descuentoGlobal + impuesto < 0) {
+    return error('El total de la venta no puede ser negativo');
+  }
+
+  // El cliente, proveedor y almacen deben pertenecer a mi empresa.
+  if (cuerpo.cliente_id) {
+    const { data: cli } = await sb.from('clientes').select('id')
+      .eq('id', cuerpo.cliente_id).eq('empresa_id', perfil.empresa_id).maybeSingle();
+    if (!cli) return error('El cliente no pertenece a tu empresa');
+  }
+  if (cuerpo.almacen_id) {
+    const { data: alm } = await sb.from('almacenes').select('id')
+      .eq('id', cuerpo.almacen_id).eq('empresa_id', perfil.empresa_id).maybeSingle();
+    if (!alm) return error('El almacen no pertenece a tu empresa');
+  }
+
   try {
     const { data, error: err } = await sbRpc.rpc('registrar_venta', {
       p_cliente: cuerpo.cliente_id || null,
