@@ -149,7 +149,7 @@ export default function Landing() {
             <Link className="btn btn-secundario" href="/precios">{'Ver planes y precios'}</Link>
           </div>
           <p className="texto-demo">
-            Cuenta demo: <code>demo@abarrotes.com</code> / <code>demo123456</code> · Tienda de abarrotes lista para probar
+            Prueba gratis 14 dias · Sin tarjeta · Crea tu cuenta y empieza en minutos
           </p>
         </section>
 

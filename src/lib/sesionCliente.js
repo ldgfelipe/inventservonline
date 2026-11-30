@@ -19,13 +19,16 @@ export function guardarSesion(s) {
     access_token: s.access_token,
     refresh_token: s.refresh_token || null,
   }));
-  // Cookie de un año; se renueva junto con el token.
-  document.cookie = `invetser_token=${s.access_token}; path=/; max-age=31536000; SameSite=Lax`;
+  // La cookie de sesion la fija el servidor (HttpOnly) en
+  // /api/auth/login, /api/auth/registro y /api/auth/refresh.
+  // El cliente ya no la escribe con document.cookie.
 }
 
 export function borrarSesion() {
   localStorage.removeItem(CLAVE_SESION);
-  document.cookie = 'invetser_token=; path=/; max-age=0';
+  // La cookie HttpOnly solo la puede borrar el servidor
+  // (POST /api/auth/logout). Si la sesion expiro, la cookie queda
+  // obsoleta pero la API ya no acepta el Bearer, asi que no da acceso.
 }
 
 export function tokenExpirado(token, margenMs = 60000) {

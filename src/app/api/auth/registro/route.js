@@ -6,6 +6,7 @@ import {
   PAIS_POR_DEFECTO, MONEDA_POR_DEFECTO,
 } from '@/lib/monedas';
 import { DIAS_PRUEBA, PLAN_EN_PRUEBA } from '@/lib/planes';
+import { cookieSesion, EMAIL_DEMO_DESACTIVADO } from '@/lib/cookies';
 
 export const runtime = 'nodejs';
 
@@ -33,6 +34,7 @@ export async function POST(request) {
   if (!moneda) moneda = monedaDePais(pais);
 
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return error('Escribe un email valido');
+  if (email === EMAIL_DEMO_DESACTIVADO) return error('Ese email ya esta registrado', 409);
   if (password.length < 6) return error('La contrasena debe tener al menos 6 caracteres');
   if (!nombre) return error('Escribe tu nombre');
   if (!empresa) return error('Escribe el nombre de tu empresa o negocio');
@@ -166,9 +168,11 @@ export async function POST(request) {
     return Response.json({ ok: true, requiereLogin: true }, { status: 201 });
   }
 
-  return Response.json({
+  const respuesta = Response.json({
     ok: true,
     access_token: sesion.session.access_token,
     refresh_token: sesion.session.refresh_token,
   }, { status: 201 });
+  respuesta.headers.append('Set-Cookie', cookieSesion(sesion.session.access_token));
+  return respuesta;
 }

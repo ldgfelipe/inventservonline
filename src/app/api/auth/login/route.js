@@ -1,5 +1,6 @@
 import { conJwt, admin } from '@/lib/supabase';
 import { error, usuarioPublico } from '@/lib/auth';
+import { cookieSesion, EMAIL_DEMO_DESACTIVADO } from '@/lib/cookies';
 
 export const runtime = 'nodejs';
 
@@ -20,9 +21,13 @@ export const runtime = 'nodejs';
 
 async function reparar(sbAdmin, usuarioId, email) {
   // Empresa huerfana: existe pero ningun perfil apunta a ella.
-  // Se buscan en orden y se toma la primera que este realmente libre.
+  // SEGURIDAD (2026-11-28): solo se reasocia una empresa huerfana si
+  // su email coincide con el del usuario que hace login. Antes se
+  // tomaba la primera huerfana de cualquier cliente, lo que podia
+  // regalarle a un usuario la empresa de otro registro fallido.
   const { data: empresas } = await sbAdmin.from('empresas')
     .select('id')
+    .eq('email', email)
     .order('created_at', { ascending: false })
     .limit(10);
 
@@ -70,6 +75,10 @@ export async function POST(request) {
   const email = String(cuerpo.email || '').trim().toLowerCase();
   const password = String(cuerpo.password || '');
   if (!email || !password) return error('Email y contrasena son requeridos');
+  // Cuenta demo publica desactivada: su contrasena estaba en el repo.
+  if (email === EMAIL_DEMO_DESACTIVADO) {
+    return error('Email o contrasena incorrectos', 401);
+  }
 
   const { data, error: err } = await conJwt().auth.signInWithPassword({ email, password });
   if (err || !data?.session) {
@@ -109,12 +118,16 @@ export async function POST(request) {
     );
   }
 
-  return Response.json({
+  // La cookie de sesion la fija el servidor (HttpOnly, 7 dias).
+  // El cliente ya no la escribe con document.cookie.
+  const respuesta = Response.json({
     ok: true,
     access_token: token,
     refresh_token: data.session.refresh_token,
     usuario: publico(perfil, email, empresa),
   });
+  respuesta.headers.append('Set-Cookie', cookieSesion(token));
+  return respuesta;
 }
 
 function publico(perfil, email, empresa) {

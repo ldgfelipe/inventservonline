@@ -1,5 +1,6 @@
 import { conJwt, admin } from '@/lib/supabase';
 import { error } from '@/lib/auth';
+import { cookieSesion } from '@/lib/cookies';
 
 export const runtime = 'nodejs';
 
@@ -35,9 +36,7 @@ export async function POST(request) {
     refresh_token: data.session.refresh_token || refreshToken,
     expires_at: data.session.expires_at,
   });
-  respuesta.headers.append(
-    'Set-Cookie',
-    `invetser_token=${data.session.access_token}; Path=/; Max-Age=31536000; SameSite=Lax`
-  );
+  // Cookie HttpOnly fijada por el servidor (7 dias, Secure en prod).
+  respuesta.headers.append('Set-Cookie', cookieSesion(data.session.access_token));
   return respuesta;
 }
