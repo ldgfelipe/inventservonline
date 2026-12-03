@@ -9,6 +9,9 @@ import { asegurarSesion, leerSesion, fetchConSesion } from '@/lib/sesionCliente'
 /**
  * Página de descarga del scanner móvil.
  * El escáner web está deshabilitado; la función se realiza vía app Android.
+ * SOLO administradores generales del sitio (super_admin), desde 2026-12-03:
+ * el escáner está en definición y no se muestra al público ni a usuarios
+ * normales. Un usuario sin super_admin ve solo el aviso de acceso restringido.
  */
 export default function ScanPage() {
   const [sessionStatus, setSessionStatus] = useState('cargando');
@@ -59,7 +62,18 @@ export default function ScanPage() {
           </>
         )}
 
-        {(sessionStatus === 'super' || sessionStatus === 'usuario') && (
+        {sessionStatus === 'usuario' && (
+          <>
+            <p style={{ color: '#555', margin: '0 0 16px' }}>
+              Esta sección es solo para administradores generales del sitio.
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <Link className="btn" href="/panel">Ir al panel</Link>
+            </div>
+          </>
+        )}
+
+        {sessionStatus === 'super' && (
           <>
             <div style={{ marginBottom: 24, padding: 16, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8 }}>
               <h3 style={{ color: '#1e40af', margin: '0 0 8px' }}>🔐 Funcionalidad disponible vía app Android</h3>
