@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import GoogleTranslate from '@/components/GoogleTranslate';
 import Footer from '@/components/Footer';
 import DemoButton from '@/components/DemoButton';
@@ -130,7 +129,11 @@ export default function Landing() {
           <Link href="/ayuda">Ayuda</Link>
           <Link href="/entrar">Entrar</Link>
           <Link className="btn" href="/registro">Crear cuenta gratis</Link>
-          <button className="btn-mini" onClick={() => setScanOpen(true)} style={{ marginLeft: 8 }} title="Digitaliza código">📷</button>
+          {/* El icono de digitalizar codigo (escaner) se quito del menu
+              publico el 2026-12-03: el escaner esta en definicion y, por
+              ahora, solo es para administradores generales del sitio
+              (super_admin), que entran directo por /scan. Ademas el boton
+              estaba roto: llamaba a setScanOpen, que no existia. */}
           <GoogleTranslate />
         </nav>
       </header>
