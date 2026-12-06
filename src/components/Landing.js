@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import GoogleTranslate from '@/components/GoogleTranslate';
 import Footer from '@/components/Footer';
 import DemoButton from '@/components/DemoButton';
@@ -42,6 +43,7 @@ const FAQS = [
 ];
 
 export default function Landing() {
+  const [menuAbierto, setMenuAbierto] = useState(false);
   const planes = catalogoPlanes();
   const pagos = planes.filter((p) => p.precio.mensual > 0);
 
@@ -122,7 +124,16 @@ export default function Landing() {
           <img src="/logo.png" alt="inventserOnline - Sistema de Inventarios Online" className="landing-logo" width="96" height="52" />
           <span className="landing-tagline">Sistema de Inventarios</span>
         </Link>
-        <nav style={{ display: 'flex', gap: 14, alignItems: 'center' }} aria-label="Navegacion principal">
+        <button
+          type="button"
+          className="landing-menu-btn"
+          aria-expanded={menuAbierto}
+          aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+          onClick={() => setMenuAbierto((v) => !v)}
+        >
+          {menuAbierto ? '✕' : '☰'}
+        </button>
+        <nav className={menuAbierto ? 'landing-nav landing-nav-abierto' : 'landing-nav'} aria-label="Navegacion principal" onClick={() => setMenuAbierto(false)}>
           <Link href="/precios">Precios</Link>
           <Link href="/terminos">Términos</Link>
           <Link href="/privacidad">Privacidad</Link>
