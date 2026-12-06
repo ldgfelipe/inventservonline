@@ -76,10 +76,43 @@ a { color: var(--primario); text-decoration: none; }
   line-height: 1.25;
 }
 .landing-header nav .btn { color: #fff; }
+/* Navegación de la landing: en escritorio en fila; en móvil se oculta
+   tras el botón hamburguesa y se despliega en columna. */
+.landing-nav { display: flex; gap: 14px; align-items: center; }
+.landing-menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--texto);
+}
 @media (max-width: 640px) {
   .landing-marca { gap: 8px; }
   .landing-logo { height: 40px; }
   .landing-tagline { display: none; }
+  .landing-header { padding: 14px 16px; position: relative; }
+  .landing-menu-btn { display: block; }
+  .landing-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px 16px 16px;
+    border-bottom: 1px solid var(--borde);
+  }
+  .landing-nav.landing-nav-abierto { display: flex; }
+  .landing-nav a { padding: 10px 4px; }
+  .landing-nav .btn { text-align: center; }
+  .hero h1 { font-size: 32px; }
 }
 
 .hero {
