@@ -21,13 +21,13 @@ function guardarSesion(s) {
     access_token: s.access_token,
     refresh_token: s.refresh_token || null,
   }));
-  // Cookie de un año: la sesion se renueva con el refresh token.
-  document.cookie = `invetser_token=${s.access_token}; path=/; max-age=31536000; SameSite=Lax`;
+  // La cookie de sesion la fija el servidor (HttpOnly) en
+  // /api/auth/login, /api/auth/registro y /api/auth/refresh.
 }
 
 function borrarSesion() {
   localStorage.removeItem(CLAVE_SESION);
-  document.cookie = 'invetser_token=; path=/; max-age=0';
+  // La cookie HttpOnly solo la borra el servidor (/api/auth/logout).
 }
 
 function token() {

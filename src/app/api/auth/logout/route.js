@@ -1,5 +1,6 @@
 import { conJwt } from '@/lib/supabase';
 import { error, tokenDe } from '@/lib/auth';
+import { cookieSesionVacia } from '@/lib/cookies';
 
 export const runtime = 'nodejs';
 
@@ -10,5 +11,9 @@ export async function POST(request) {
     // Revoca la sesion; si falla, el cliente igual borra sus tokens
     await conJwt(token).auth.signOut().catch(() => {});
   }
-  return Response.json({ ok: true });
+  // Borra tambien la cookie HttpOnly (el cliente no puede borrarla
+  // con document.cookie porque es HttpOnly).
+  const respuesta = Response.json({ ok: true });
+  respuesta.headers.append('Set-Cookie', cookieSesionVacia());
+  return respuesta;
 }
