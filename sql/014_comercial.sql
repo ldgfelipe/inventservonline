@@ -297,7 +297,7 @@ end $$;
 create or replace function public.registrar_cobro(
   p_cliente    uuid,
   p_venta      uuid default null,
-  p_monto      numeric,
+  p_monto      numeric default 0,
   p_metodo     text default 'efectivo',
   p_referencia text default null
 ) returns json
@@ -442,7 +442,7 @@ end $$;
 create or replace function public.registrar_pago_proveedor(
   p_proveedor  uuid,
   p_compra     uuid default null,
-  p_monto      numeric,
+  p_monto      numeric default 0,
   p_metodo     text default 'transferencia',
   p_referencia text default null
 ) returns json
