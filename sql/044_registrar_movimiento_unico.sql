@@ -1,1 +1,15 @@
-LS0gPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09Ci0tICBNaWdyYWNpb24gMDQ0OiBkZWphciB1bmEgc29sYSBmaXJtYSBkZSByZWdpc3RyYXJfbW92aW1pZW50bwotLQotLSAgTGFzIG1pZ3JhY2lvbmVzIDAwMSwgMDEwIHkgMDE1IGNyZWFyb24gdmVyc2lvbmVzIGRlIGxhIGZ1bmNpb24KLS0gIGNvbiA2LCA4IHkgOSBwYXJhbWV0cm9zLiBBbCBjb2V4aXN0aXIsIGxhcyBsbGFtYWRhcyBpbnRlcm5hcwotLSAgKHJlZ2lzdHJhcl92ZW50YSwgcmVnaXN0cmFyX2NvbXByYSkgZmFsbGFiYW4gY29uCi0tICAiZnVuY3Rpb24gcHVibGljLnJlZ2lzdHJhcl9tb3ZpbWllbnRvKC4uLikgaXMgbm90IHVuaXF1ZSIgeQotLSAgZWwgUE9TIG5vIHBvZGlhIGNvbmZpcm1hciB2ZW50YXMuCi0tCi0tICBTZSBlbGltaW5hbiBsYXMgZmlybWFzIHZpZWphcyB5IHF1ZWRhIGxhIGRlIDAxNSAoOSBwYXJhbWV0cm9zLAotLSAgY29uIGFsbWFjZW4pLiBJZGVtcG90ZW50ZS4gQXBsaWNhZGEgZW4gcHJvZHVjY2lvbiAyMDI2LTEyLTA2LgotLSA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KCmRyb3AgZnVuY3Rpb24gaWYgZXhpc3RzIHB1YmxpYy5yZWdpc3RyYXJfbW92aW1pZW50byh1dWlkLCB0ZXh0LCBpbnRlZ2VyLCBudW1lcmljLCB0ZXh0LCB1dWlkKTsKZHJvcCBmdW5jdGlvbiBpZiBleGlzdHMgcHVibGljLnJlZ2lzdHJhcl9tb3ZpbWllbnRvKHV1aWQsIHRleHQsIGludGVnZXIsIG51bWVyaWMsIHRleHQsIHV1aWQsIHRleHQsIHRleHQpOwo=
+-- ============================================================
+--  Migracion 044: dejar una sola firma de registrar_movimiento
+--
+--  Las migraciones 001, 010 y 015 crearon versiones de la funcion
+--  con 6, 8 y 9 parametros. Al coexistir, las llamadas internas
+--  (registrar_venta, registrar_compra) fallaban con
+--  "function public.registrar_movimiento(...) is not unique" y
+--  el POS no podia confirmar ventas.
+--
+--  Se eliminan las firmas viejas y queda la de 015 (9 parametros,
+--  con almacen). Idempotente. Aplicada en produccion 2026-12-06.
+-- ============================================================
+
+drop function if exists public.registrar_movimiento(uuid, text, integer, numeric, text, uuid);
+drop function if exists public.registrar_movimiento(uuid, text, integer, numeric, text, uuid, text, text);
