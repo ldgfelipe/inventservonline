@@ -1,8 +1,11 @@
 import Link from 'next/link';
+import { BloqueAnuncio } from '@/components/AnuncioAads';
 
 export default function Footer() {
   return (
-    <footer className="landing-footer">
+    <>
+      <BloqueAnuncio />
+      <footer className="landing-footer">
       <div className="footer-marca">
         <img src="/logo.png" alt="inventserOnline" className="footer-logo" />
         <div>
@@ -32,6 +35,7 @@ export default function Footer() {
       <div className="footer-base">
         © {new Date().getFullYear()} inventserOnline. Todos los derechos reservados.
       </div>
-    </footer>
+      </footer>
+    </>
   );
 }
