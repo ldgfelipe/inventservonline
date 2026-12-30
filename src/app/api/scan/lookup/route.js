@@ -1,4 +1,4 @@
-import { error, sesion, exigir } from '@/lib/auth';
+import { error, sesion, exigir, manejar } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 
@@ -12,14 +12,18 @@ export const runtime = 'nodejs';
  *
  * Respuesta:
  *   { ok: true, encontrado: bool, producto: {...}, stock_por_almacen: [...], ultimos_movimientos: [...] }
- *   404 si no existe -> { ok:true, encontrado:false }
+ *
+ * Todo scoped por empresa_id de la sesion. Disponible para cualquier
+ * usuario logeado con permiso productos.ver, en todos los paquetes.
+ * (Antes la pagina /scan era solo super_admin; la API ya era por
+ * empresa, el candado estaba solo en la pantalla.)
  */
 async function buscar(request) {
   const { perfil, sb } = await sesion(request);
   exigir(perfil, 'productos.ver');
 
   const { searchParams } = new URL(request.url);
-  let raw = String(searchParams.get('code') || '').trim();
+  const raw = String(searchParams.get('code') || '').trim();
   if (!raw) return error('Falta el parámetro code', 400);
 
   let codigoLimpio = raw;
@@ -52,7 +56,7 @@ async function buscar(request) {
     if (data) producto = data;
   }
 
-  // 2) Buscar por codigo
+  // 2) Buscar por codigo exacto
   if (!producto && codigoLimpio) {
     const { data } = await sb
       .from('productos')
@@ -95,11 +99,12 @@ async function buscar(request) {
   try {
     const { data } = await sb
       .from('stock_almacen')
-      .select('cantidad, almacenes(nombre)')
+      .select('almacen_id, cantidad, almacenes(nombre)')
       .eq('empresa_id', perfil.empresa_id)
       .eq('producto_id', producto.id);
     if (data) {
       stockPorAlmacen = data.map((s) => ({
+        almacen_id: s.almacen_id,
         cantidad: Number(s.cantidad) || 0,
         almacen: s.almacenes ? s.almacenes.nombre : '—',
       }));
@@ -142,4 +147,4 @@ async function buscar(request) {
   });
 }
 
-export const GET = buscar;
+export const GET = manejar(buscar);
