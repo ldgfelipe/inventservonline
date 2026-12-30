@@ -47,7 +47,13 @@ function FormularioEntrar() {
       else localStorage.removeItem('ultimo_email');
 
       // La cookie de sesion la fija el servidor (HttpOnly).
-      router.push('/panel');
+      // Regresar a la ruta pedida (p. ej. /scan de la PWA), solo
+      // rutas internas para no crear un redirect abierto.
+      const siguiente = params.get('siguiente') || '';
+      const destino = siguiente.startsWith('/') && !siguiente.startsWith('//')
+        ? siguiente
+        : '/panel';
+      router.push(destino);
     } catch (err) {
       setError(err.message);
     } finally {

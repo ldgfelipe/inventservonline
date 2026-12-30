@@ -43,6 +43,8 @@ export function middleware(request) {
     const url = request.nextUrl.clone();
     url.pathname = '/entrar';
     url.searchParams.set('expiro', '1');
+    // Regresar a donde iba tras iniciar sesion (p. ej. la PWA /scan).
+    url.searchParams.set('siguiente', pathname);
     return NextResponse.redirect(url);
   }
 
