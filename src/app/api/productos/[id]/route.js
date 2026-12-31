@@ -45,10 +45,24 @@ async function actualizar(request, { params }) {
     return error('Cuerpo JSON invalido');
   }
   const datos = cuerpo.datos || cuerpo;
+  if (!datos.nombre || !String(datos.nombre).trim()) return error('El nombre es obligatorio');
+  const { validarNumerosProducto } = await import('../route');
+  const errorNumeros = validarNumerosProducto(datos);
+  if (errorNumeros) return error(errorNumeros);
 
   const { data: previo } = await sb.from('productos').select('nombre')
     .eq('empresa_id', perfil.empresa_id).eq('id', id).maybeSingle();
   if (!previo) return error('Producto no encontrado', 404);
+
+  // Duplicado de codigo: se excluye el propio producto, para poder
+  // editar precio/stock sin cambiar el codigo. Cambiar al codigo de
+  // OTRO producto sigue rechazandose (y el indice unico es el respaldo).
+  if (datos.codigo) {
+    const { data: choque } = await sb.from('productos').select('id')
+      .eq('empresa_id', perfil.empresa_id).eq('codigo', datos.codigo)
+      .neq('id', id).maybeSingle();
+    if (choque) return error('Ya existe un producto con ese codigo', 409);
+  }
 
   const base = {
     codigo: datos.codigo || null,
@@ -91,7 +105,9 @@ async function actualizar(request, { params }) {
     return error('No se pudo actualizar: ' + err.message, 500);
   }
 
-  const { guardarCampos } = await import('../route');
+  const { guardarCampos, sincronizarStockPrincipal } = await import('../route');
+  // Si el stock se corrigio a mano, el almacen principal absorbe el cambio.
+  await sincronizarStockPrincipal(sb, perfil.empresa_id, id, base.stock_actual);
   await guardarCampos(sb, perfil.empresa_id, id, cuerpo.camposDinamicos || []);
   await auditar(sb, perfil, { accion: 'producto.editar', entidad: 'producto', entidadId: id, detalle: datos.nombre });
 

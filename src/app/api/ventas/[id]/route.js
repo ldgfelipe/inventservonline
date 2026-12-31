@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 async function obtener(request, { params }) {
   const { perfil, sb } = await sesion(request);
   exigir(perfil, 'ventas.ver');
-  const id = params.id;
+  const { id } = await params;
   const { data: venta, error: err } = await sb.from('ventas')
     .select('*, clientes(nombre, rif, telefono)').eq('empresa_id', perfil.empresa_id).eq('id', id).maybeSingle();
   if (err) return error(err.message, 500);

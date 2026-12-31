@@ -67,6 +67,7 @@ async function registrar(request) {
   const cantidad = Number(cuerpo.cantidad);
   if (!productoId) return error('Falta el producto');
   if (!Number.isFinite(cantidad) || cantidad <= 0) return error('La cantidad debe ser mayor a cero');
+  if ((Number(cuerpo.precio_unitario) || 0) < 0) return error('El precio no puede ser negativo');
 
   // Transaccion real: actualizar stock + insertar movimiento valorizado.
   // La funcion deriva la empresa y el usuario de la sesion, no de los parametros.

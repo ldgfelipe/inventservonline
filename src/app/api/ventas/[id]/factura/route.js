@@ -5,9 +5,11 @@ export const runtime = 'nodejs';
 
 /* GET /api/ventas/[id]/factura -> PDF de la factura */
 async function generar(request, { params }) {
-  const { perfil, sb } = await sesion(request);
+  // El PDF se abre con window.open: no lleva header Authorization,
+  // solo la cookie HttpOnly de sesion. Se acepta esa cookie aqui.
+  const { perfil, sb } = await sesion(request, { desdeCookie: true });
   exigir(perfil, 'ventas.ver');
-  const id = params.id;
+  const { id } = await params;
 
   const { data: venta } = await sb.from('ventas')
     .select('*, clientes(nombre, rif, telefono, direccion), empresas(nombre, rif, tasa_iva)')

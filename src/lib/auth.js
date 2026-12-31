@@ -7,6 +7,23 @@ export function tokenDe(request) {
   return cabecera.slice(7).trim() || null;
 }
 
+/* Token desde la cookie HttpOnly de sesion (invetser_token).
+   Solo para rutas que se abren en una pestana nueva sin poder mandar
+   el header Authorization, como el PDF de una venta. El resto de la
+   API sigue exigiendo Bearer para no abrir la puerta a CSRF. */
+export function tokenDeCookie(request) {
+  const cookies = request.headers.get('cookie') || '';
+  for (const parte of cookies.split(';')) {
+    const [nombre, ...resto] = parte.trim().split('=');
+    if (nombre === 'invetser_token') {
+      const valor = resto.join('=').trim();
+      if (!valor) return null;
+      try { return decodeURIComponent(valor); } catch { return valor; }
+    }
+  }
+  return null;
+}
+
 /* Respuesta de error uniforme. */
 export function error(mensaje, estado = 400) {
   return Response.json({ ok: false, error: mensaje }, { status: estado });
@@ -51,8 +68,8 @@ export function usuarioPublico(perfil, extra = {}) {
 
    Ver el README: el RLS queda como segunda capa de defensa, no como
    la unica. */
-export async function sesion(request) {
-  const token = tokenDe(request);
+export async function sesion(request, opciones = {}) {
+  const token = tokenDe(request) || (opciones.desdeCookie ? tokenDeCookie(request) : null);
   if (!token) throw new NoAutorizado('Sesion no iniciada');
 
   const sbUsuario = conJwt(token);
