@@ -219,6 +219,7 @@ function FormularioRegistro() {
               value={form.email}
               onChange={cambiar}
               placeholder="juan@empresa.com"
+              autoComplete="email"
               required
             />
             <div className="ayuda">Con este email entraras al sistema.</div>
@@ -232,6 +233,7 @@ function FormularioRegistro() {
               value={form.password}
               onChange={cambiar}
               placeholder="Minimo 6 caracteres"
+              autoComplete="new-password"
               required
             />
             <div className="ayuda">

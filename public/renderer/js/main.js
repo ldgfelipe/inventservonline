@@ -103,15 +103,16 @@ async function entrarAlSistema(usuario) {
 }
 
 async function cerrarSesion() {
-  if (!confirm('Cerrar sesion?')) return;
-  await window.api.auth.logout();
+  // Sin confirm(): dentro del iframe el dialogo puede no mostrarse y el
+  // boton parecia no hacer nada. Se invalida la sesion en el servidor
+  // (cookie HttpOnly) y se sale a /entrar en la ventana principal,
+  // aunque la llamada falle, para no dejar la cuenta abierta en una
+  // computadora compartida.
+  try { await window.api.auth.logout(); } catch { /* igual se sale */ }
   ESTADO.usuario = null;
-  document.getElementById('app').classList.add('oculto');
-  document.getElementById('pantallaLogin').classList.remove('oculto');
-  document.getElementById('formLogin').reset();
-  document.getElementById('loginPassword').value = '';
-  document.getElementById('loginUsuario').focus();
-  navegar('dashboard');
+  const destino = '/entrar';
+  if (window.top && window.top !== window) window.top.location.href = destino;
+  else window.location.href = destino;
 }
 
 function mostrarInfoUsuario(u) {
@@ -633,6 +634,7 @@ async function editarProducto(id) {
   const p = await window.api.producto.obtener(id);
   if (!p) return;
   ESTADO.editando = id;
+  document.getElementById('productoId').value = id;
   document.getElementById('tituloModalProducto').textContent = 'Editar Producto';
   await renderCamposProducto(id, p);
   // Mostrar desglose de stock por almacen
@@ -662,14 +664,14 @@ async function renderCamposProducto(productoId = null, p = {}) {
       ESTADO.categorias.map(c => `<option value="${c.id}" ${p.categoria_id === c.id ? 'selected' : ''}>${escaparHtml(c.nombre)}</option>`).join('')
     }</select></div>
     <div class="campo ancho-completo"><label>Nombre *</label><input type="text" id="p_nombre" value="${escaparHtml(p.nombre || '')}" required></div>
-    <div class="campo"><label>Stock actual</label><input type="number" id="p_stockActual" value="${p.stock_actual || 0}"></div>
+    <div class="campo"><label>Stock actual</label><input type="number" min="0" id="p_stockActual" value="${p.stock_actual || 0}"></div>
     <div class="campo"><label>Unidad de medida</label><input type="text" id="p_unidad" value="${p.unidad || 'unidad'}" placeholder="unidad, caja, kg..."></div>
-    <div class="campo"><label>Stock minimo</label><input type="number" id="p_stockMinimo" value="${p.stock_minimo || 0}"></div>
-    <div class="campo"><label>Stock maximo</label><input type="number" id="p_stockMaximo" value="${p.stock_maximo || 0}"></div>
-    <div class="campo"><label>Punto de reorden</label><input type="number" id="p_puntoReorden" value="${p.punto_reorden || 0}"></div>
+    <div class="campo"><label>Stock minimo</label><input type="number" min="0" id="p_stockMinimo" value="${p.stock_minimo || 0}"></div>
+    <div class="campo"><label>Stock maximo</label><input type="number" min="0" id="p_stockMaximo" value="${p.stock_maximo || 0}"></div>
+    <div class="campo"><label>Punto de reorden</label><input type="number" min="0" id="p_puntoReorden" value="${p.punto_reorden || 0}"></div>
     <div class="campo"><label>Costo promedio</label><input type="number" id="p_costoPromedio" value="${p.costo_promedio || 0}" disabled title="Se calcula solo con las entradas"></div>
-    <div class="campo"><label>Precio de compra</label><input type="number" step="0.01" id="p_precioCompra" value="${p.precio_compra || 0}"></div>
-    <div class="campo"><label>Precio de venta</label><input type="number" step="0.01" id="p_precioVenta" value="${p.precio_venta || 0}"></div>
+    <div class="campo"><label>Precio de compra</label><input type="number" min="0" step="0.01" id="p_precioCompra" value="${p.precio_compra || 0}"></div>
+    <div class="campo"><label>Precio de venta</label><input type="number" min="0" step="0.01" id="p_precioVenta" value="${p.precio_venta || 0}"></div>
     <div class="campo"><label>Lote</label><input type="text" id="p_lote" value="${p.lote || ''}"></div>
     <div class="campo"><label>Fecha de vencimiento</label><input type="date" id="p_vencimiento" value="${p.fecha_vencimiento || ''}"></div>
     <div class="campo ancho-completo"><label>Ubicacion en almacen</label><input type="text" id="p_ubicacion" value="${escaparHtml(p.ubicacion || '')}" placeholder="Pasillo, estante, nivel..."></div>
@@ -698,7 +700,7 @@ async function renderCamposProducto(productoId = null, p = {}) {
 
 async function guardarProducto(e) {
   e.preventDefault();
-  const id = document.getElementById('productoId').value ? ESTADO.editando : null;
+  const id = ESTADO.editando || document.getElementById('productoId').value || null;
   const datos = {
     codigo: document.getElementById('p_codigo').value,
     nombre: document.getElementById('p_nombre').value,
@@ -715,6 +717,15 @@ async function guardarProducto(e) {
     precio_venta: Number(document.getElementById('p_precioVenta').value || 0),
     ubicacion: document.getElementById('p_ubicacion').value,
   };
+  const negativos = [
+    ['stock_actual', 'El stock actual'], ['stock_minimo', 'El stock minimo'],
+    ['stock_maximo', 'El stock maximo'], ['punto_reorden', 'El punto de reorden'],
+    ['precio_compra', 'El precio de compra'], ['precio_venta', 'El precio de venta'],
+  ].find(([campo]) => !(datos[campo] >= 0));
+  if (negativos) {
+    notificar('Error: ' + negativos[1] + ' no puede ser negativo', true);
+    return;
+  }
   const camposDinamicos = ESTADO.camposGiro.map(c => {
     const el = document.getElementById('c_' + c.id);
     return el ? { campo_id: c.id, valor: el.value } : null;

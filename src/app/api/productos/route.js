@@ -17,6 +17,56 @@ export function alertaDe(p) {
   return 'ok';
 }
 
+/* Validacion numerica de producto: ningun stock ni precio negativo.
+   Devuelve el mensaje de error o null si todo esta bien. */
+const CAMPOS_NO_NEGATIVOS = [
+  ['stock_actual', 'El stock actual'],
+  ['stock_minimo', 'El stock minimo'],
+  ['stock_maximo', 'El stock maximo'],
+  ['punto_reorden', 'El punto de reorden'],
+  ['precio_compra', 'El precio de compra'],
+  ['precio_venta', 'El precio de venta'],
+];
+export function validarNumerosProducto(datos) {
+  for (const [campo, etiqueta] of CAMPOS_NO_NEGATIVOS) {
+    const valor = datos ? datos[campo] : undefined;
+    if (valor === undefined || valor === null || valor === '') continue;
+    const numero = Number(valor);
+    if (!Number.isFinite(numero)) return etiqueta + ' debe ser un numero';
+    if (numero < 0) return etiqueta + ' no puede ser negativo';
+  }
+  return null;
+}
+
+/* Deja el desglose por almacen cuadrado con el total del producto:
+   el almacen principal absorbe la diferencia (total - otros almacenes).
+   Sin esto, el stock inicial al crear/editar/importar un producto solo
+   vivia en productos.stock_actual y "Stock por almacen" no cuadraba.
+   Best-effort: si no hay almacen principal o falta la tabla, no rompe. */
+export async function sincronizarStockPrincipal(sb, empresaId, productoId, stockTotal) {
+  try {
+    const { data: principal } = await sb.from('almacenes')
+      .select('id').eq('empresa_id', empresaId).eq('principal', true).eq('activo', true)
+      .order('created_at', { ascending: true }).limit(1).maybeSingle();
+    if (!principal) return;
+    const { data: filas } = await sb.from('producto_almacen')
+      .select('almacen_id, cantidad').eq('empresa_id', empresaId).eq('producto_id', productoId);
+    const otros = (filas || [])
+      .filter((f) => f.almacen_id !== principal.id)
+      .reduce((suma, f) => suma + (Number(f.cantidad) || 0), 0);
+    const cantidadPrincipal = Math.max(0, (Number(stockTotal) || 0) - otros);
+    await sb.from('producto_almacen').upsert({
+      empresa_id: empresaId,
+      producto_id: productoId,
+      almacen_id: principal.id,
+      cantidad: cantidadPrincipal,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'producto_id,almacen_id' });
+  } catch (err) {
+    console.error('No se pudo sincronizar stock por almacen:', err.message);
+  }
+}
+
 /* GET /api/productos?busqueda=&categoria_id=&proveedor_id=&stock=bajo|agotado|reorden|exceso&limite= */
 async function listar(request) {
   const { perfil, sb } = await sesion(request);
@@ -82,6 +132,8 @@ async function crear(request) {
 
   const datos = cuerpo.datos || cuerpo;
   if (!datos.nombre || !String(datos.nombre).trim()) return error('El nombre es obligatorio');
+  const errorNumeros = validarNumerosProducto(datos);
+  if (errorNumeros) return error(errorNumeros);
 
   // Columnas base (existen desde el esquema inicial) y columnas nuevas
   // que llegan con la migracion 010. Si la base aun no la tiene, se
@@ -122,6 +174,8 @@ async function crear(request) {
     return error('No se pudo crear: ' + err.message, 500);
   }
 
+  // El stock inicial tambien entra al almacen principal.
+  await sincronizarStockPrincipal(sb, perfil.empresa_id, data.id, base.stock_actual);
   await guardarCampos(sb, perfil.empresa_id, data.id, cuerpo.camposDinamicos || []);
   await auditar(sb, perfil, { accion: 'producto.crear', entidad: 'producto', entidadId: data.id, detalle: datos.nombre });
   await evento(sb, perfil, 'producto.crear');

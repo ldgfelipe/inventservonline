@@ -33,6 +33,15 @@ async function crear(request) {
   const items = Array.isArray(cuerpo.items) ? cuerpo.items : [];
   if (!items.length) return error('La compra debe tener al menos un producto');
 
+  // Misma validacion que en ventas: nada de cantidades ni costos negativos.
+  for (const it of items) {
+    const cantidad = Number(it.cantidad);
+    const costo = Number(it.costo_unitario);
+    if (!Number.isFinite(cantidad) || cantidad <= 0) return error('Cantidad invalida en un producto');
+    if (!Number.isFinite(costo) || costo < 0) return error('El costo no puede ser negativo');
+  }
+  if ((Number(cuerpo.impuesto) || 0) < 0) return error('El impuesto no puede ser negativo');
+
   try {
     const { data, error: err } = await sbRpc.rpc('registrar_compra', {
       p_proveedor: cuerpo.proveedor_id || null,

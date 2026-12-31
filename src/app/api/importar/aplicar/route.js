@@ -1,5 +1,6 @@
 import { error, sesion, exigir, auditar, evento, manejar } from '@/lib/auth';
 import { normalizarCodigo } from '@/services/texto';
+import { validarNumerosProducto, sincronizarStockPrincipal } from '../../productos/route';
 
 export const runtime = 'nodejs';
 
@@ -48,6 +49,8 @@ async function aplicar(request) {
     }
 
     try {
+      const errorNumeros = validarNumerosProducto(d);
+      if (errorNumeros) throw new Error(errorNumeros);
       if (accion === 'actualizar') {
         let id = f.existente ? f.existente.id : null;
         if (!id && codigo) {
@@ -65,6 +68,7 @@ async function aplicar(request) {
           updated_at: new Date().toISOString(),
         }).eq('empresa_id', empresa).eq('id', id);
         if (err) throw err;
+        await sincronizarStockPrincipal(sb, empresa, id, Number(d.stock_actual) || 0);
         actualizados++;
       } else {
         if (codigo) {
@@ -72,13 +76,14 @@ async function aplicar(request) {
             .select('id').eq('empresa_id', empresa).eq('codigo', codigo).maybeSingle();
           if (choque) throw new Error(`El codigo ${codigo} ya existe`);
         }
-        const { error: err } = await sb.from('productos').insert({
+        const { data: creado, error: err } = await sb.from('productos').insert({
           empresa_id: empresa, codigo, nombre: d.nombre, categoria_id: categoriaId,
           stock_minimo: d.stock_minimo || 0, stock_maximo: d.stock_maximo || 0,
           stock_actual: d.stock_actual || 0, precio_compra: d.precio_compra || 0,
           precio_venta: d.precio_venta || 0, ubicacion: d.ubicacion || null,
-        });
+        }).select('id').single();
         if (err) throw err;
+        await sincronizarStockPrincipal(sb, empresa, creado.id, Number(d.stock_actual) || 0);
         creados++;
       }
     } catch (err) {
